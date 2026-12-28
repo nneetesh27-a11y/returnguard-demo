@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReturnGuard — built on Pricemend</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}main{max-width:860px;margin:auto;padding:32px 20px}h1{font-size:34px;margin:0}.sub{color:#94a3b8}.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:20px;margin:18px 0}.tag{display:inline-block;background:#14532d;color:#86efac;padding:3px 10px;border-radius:99px;font-size:13px}.warn{background:#713f12;color:#fde68a}button{background:#2563eb;color:#fff;border:0;padding:10px 16px;border-radius:10px;cursor:pointer;margin:4px}pre{background:#020617;padding:14px;border-radius:10px;overflow:auto;font-size:12px;color:#a5f3fc}a{color:#93c5fd}.big{font-size:26px;font-weight:700}</style></head>
+<body><main>
+<p class="tag">Built by Raman Kumar Bajpai on Pricemend API</p>
+<h1>ReturnGuard</h1>
+<p class="sub">An AI shopping agent should never guess a return window. ReturnGuard asks Pricemend and answers with the store's own policy, a deadline, and a citation. Scenarios below use real Pricemend API responses fetched 28 Dec 2026.</p>
+
+<div class="card"><h2>1. "I bought a TV at Best Buy 33 days ago. Too late?"</h2>
+<p class="big">No — returnable until 15 Jan 2027 (18 days left)</p>
+<p>Headline window is only 15 days, but Pricemend caught the holiday extension: purchases 30 Oct–31 Dec 2026 are returnable through 15 Jan 2027. Remedy: price adjustment or return. Source confidence: <b>confirmed</b>, read from Best Buy's own policy page.</p>
+<pre>GET /v1/eligibility?store=best_buy&amp;purchase_date=2026-11-25&amp;condition=opened
+→ eligible: true, deadline: 2027-01-15, days_left: 18, remedy: adjust</pre></div>
+
+<div class="card"><h2>2. "Price dropped $899 → $749. Do I get $150 back?"</h2>
+<p class="big">Yes — entitled to the $150 difference, ask now</p>
+<p>Pricemend's price-check found Best Buy refunds price drops during the return period but publishes no separate adjustment window, so the agent's action is: ask immediately, don't wait.</p>
+<pre>POST /v1/price-check {retailer_id: best_buy, price_paid: 899, current_price: 749}
+→ entitled_to_difference: true, amount: 150, verdict: adjustment_window_unstated</pre></div>
+
+<div class="card"><h2>3. "Target purchase on 1 Dec — price match or return?"</h2>
+<p class="big">Price-match window closed 15 Dec; return open until 1 Mar 2027</p>
+<p>Two different clocks: 14 days for price adjustment, 90 days for returns. Pricemend separates them and suggests return-and-rebuy at the lower price.</p>
+<pre>GET /v1/eligibility?store=target&amp;purchase_date=2026-12-01
+→ deadline: 2027-03-01, price_adjustment.deadline: 2026-12-15</pre></div>
+
+<div class="card"><h2>4. Resale safety + landed cost</h2>
+<p><span class="tag warn">Recall found</span> Fisher-Price Rock 'n Play Sleeper — CPSC recall 23-073 (9 Jan 2023). Stop use, dispose; resale is illegal in the US.</p>
+<p>Headphones (HTS 8518.30.20) imported China → US, $10,000 ocean: total duty <b>$5,150 (51.5%)</b> — MFN 4.9% + Section 301 37.5% + reciprocal 10%. Landed total $15,188.50.</p></div>
+
+<div class="card"><h2>How it works</h2>
+<pre>const r = await fetch(
+ "https://pricemend.com/v1/eligibility?store=best_buy" +
+ "&amp;purchase_date=2026-11-25&amp;condition=opened",
+ { headers: { Authorization: `Bearer ${KEY}` } });
+const d = await r.json();
+// d.eligible, d.deadline, d.fees, d.source.confidence
+// → agent answers only from d, with citation</pre>
+<p>Same checks are available to agents over MCP at <a href="https://pricemend.com/mcp">pricemend.com/mcp</a> (return_deadline, eligibility, check_recall, tariff_duty). Signed up and created an API key with my application email; trial usage is on my dashboard.</p>
+<p class="sub">— Raman Kumar Bajpai, Full-Stack Developer (React/Next.js, Node/NestJS, TypeScript)</p></div>
+</main></body></html>
